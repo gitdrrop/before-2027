@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>I want to tell you</title>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#0b1230;color:#fdf3e3;font-family:Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.sky{position:fixed;inset:0;transition:opacity 5s ease}
+#night{background:linear-gradient(#070c24 0%,#141d4a 45%,#33346f 68%,#0c1535 68.2%,#060a1e 100%)}
+#dawn{opacity:0;background:linear-gradient(#26306e 0%,#7a4a86 32%,#d9695f 54%,#ffc071 68%,#7d3f5c 68.2%,#1f1b45 100%)}
+.y27 #dawn{opacity:1}
+#orb{position:fixed;left:50%;top:68%;width:min(46vw,230px);aspect-ratio:1;border-radius:50%;background:#ffe9b8;box-shadow:0 0 90px 30px #ffcf8a99;transform:translate(-50%,10%);transition:transform 6s ease-out;opacity:0}
+.y27 #orb{opacity:1;transform:translate(-50%,-30%)}
+#sea{position:fixed;left:0;right:0;top:68%;bottom:0;background:linear-gradient(#141d4a,#060a1e);transition:background 5s}
+.y27 #sea{background:linear-gradient(#a4506055,#1f1b45 70%),#4d2f58}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(9vh,env(safe-area-inset-top)) 24px max(5vh,env(safe-area-inset-bottom))}
+#clock{display:flex;gap:clamp(10px,4vw,28px);font-variant-numeric:tabular-nums}
+#clock div{min-width:62px}
+#clock b{display:block;font:400 clamp(44px,14vw,88px)/1 "Young Serif",Georgia,serif}
+#clock span{font-size:14px;color:#c9cdf0}
+#until{margin-top:14px;font-size:16px;color:#c9cdf0}
+#year{display:none;font:400 clamp(84px,min(27vw,17vh),130px)/1 "Young Serif",Georgia,serif}
+.y27 #clock,.y27 #until{display:none}
+.y27 #year{display:block}
+#say{position:absolute;top:27%;bottom:calc(32% + 78px);left:24px;right:24px;display:flex;align-items:center;justify-content:center}
+#line{max-width:620px;font:400 clamp(27px,7.4vw,44px)/1.3 "Young Serif",Georgia,serif;text-wrap:balance;text-shadow:0 2px 18px #0b123099;transition:opacity .45s,transform .45s}
+#line.out{opacity:0;transform:translateY(12px)}
+button{margin-top:auto;position:relative;font:600 17px Figtree,system-ui,sans-serif;color:#1b1f4b;background:#ffe3ab;border:0;border-radius:14px;padding:16px 30px;min-height:52px;cursor:pointer}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky" id="night"></div>
+<div class="sky" id="dawn"></div>
+<div id="orb"></div>
+<div id="sea"></div>
+<canvas id="c"></canvas>
+<main>
+  <div id="clock" role="timer">
+    <div id="dBox"><b id="d">0</b><span>days</span></div>
+    <div><b id="h">00</b><span>hours</span></div>
+    <div><b id="m">00</b><span>minutes</span></div>
+    <div><b id="s">00</b><span>seconds</span></div>
+  </div>
+  <p id="until">until 2027</p>
+  <div id="year">2027</div>
+  <div id="say"><p id="line" aria-live="polite"></p></div>
+  <button id="next">Tell me</button>
+</main>
+<script>
+/* ====== EDIT HERE ====== */
+const NAME = "Sharmi";
+
+const BEFORE = [                       // shown while it is still 2026
+  `${NAME}, before 2026 ends, I want to tell you something.`,
+  "You were the best part of my year.",
+  "The good days were better because I could share them with you.",
+  "The hard days were lighter because you stayed.",
+  "Thank you for your patience, your laugh, and for choosing me.",
+  "So before this year runs out, one last time in 2026:",
+  "I love you. ❤️"
+];
+
+const AFTER = [                        // shown once 2027 has started
+  `${NAME}, as 2027 starts, I want to tell you something.`,
+  "Happy New Year, my love.",
+  "The year is new. My favourite person is still the same.",
+  "I want more of your laugh, more of our talks, more of us.",
+  "On your good days and your bad ones, I'm on your side.",
+  "So let these be some of my first words of 2027:",
+  "I love you. ❤️"
+];
+/* ======================= */
+
+const $ = id => document.getElementById(id);
+const TARGET = new Date(2027, 0, 1).getTime();      // midnight on the viewer's phone
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const is27 = () => location.hash === "#2027" || Date.now() >= TARGET;   // add #2027 to the link to preview
+let mode = null, i = 0, timer;
+
+function show(n){
+  i = n;
+  const list = mode === "after" ? AFTER : BEFORE;
+  $("line").classList.add("out");
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    $("line").textContent = list[i];
+    $("next").textContent = i === 0 ? "Tell me" : i === list.length - 1 ? "Read it again" : "Next";
+    $("line").classList.remove("out");
+  }, mode && !calm ? 420 : 0);
+  if (i === list.length - 1) hearts();
+}
+$("next").onclick = () => show((i + 1) % (mode === "after" ? AFTER : BEFORE).length);
+
+function tick(){
+  const now = is27() ? "after" : "before";
+  if (now !== mode){
+    mode = now;
+    document.body.classList.toggle("y27", mode === "after");
+    show(0);
+    if (mode === "after") party = performance.now() + 14000;
+  }
+  if (mode === "before"){
+    const t = Math.max(0, Math.ceil((TARGET - Date.now()) / 1000));
+    const p = n => String(n).padStart(2, "0"), d = Math.floor(t / 86400);
+    $("dBox").style.display = d ? "" : "none";
+    $("d").textContent = d;
+    $("h").textContent = p(Math.floor(t / 3600) % 24);
+    $("m").textContent = p(Math.floor(t / 60) % 60);
+    $("s").textContent = p(t % 60);
+  }
+}
+
+/* stars, fireworks, hearts */
+const c = $("c"), x = c.getContext("2d");
+let W, H, stars = [], bits = [], party = 0, lastBoom = 0;
+function size(){
+  const r = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  c.width = W * r; c.height = H * r; x.setTransform(r, 0, 0, r, 0, 0);
+  stars = Array.from({length: 110}, () => ({x: Math.random()*W, y: Math.random()*H*.64, r: Math.random()*1.3+.3, p: Math.random()*6}));
+}
+function boom(){
+  const bx = W*(.15+Math.random()*.7), by = H*(.08+Math.random()*.34);
+  const col = ["#ffe3ab","#ff9d8a","#9fd8ff","#ffffff"][Math.random()*4|0];
+  for (let k = 0; k < 54; k++){
+    const a = k/54*Math.PI*2, v = 1.3+Math.random()*2.3;
+    bits.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:.025,life:1,f:.012,col});
+  }
+}
+function hearts(){
+  if (calm) return;
+  for (let k = 0; k < 22; k++)
+    bits.push({x:Math.random()*W,y:H+Math.random()*160,vx:(Math.random()-.5)*.6,vy:-1.6-Math.random()*2,g:0,life:1.4,f:.004,col:"#ff8f8f",heart:14+Math.random()*18});
+}
+function draw(t){
+  x.clearRect(0,0,W,H);
+  x.fillStyle = "#fff";
+  const dim = mode === "after" ? .35 : 1;
+  for (const s of stars){
+    x.globalAlpha = dim*(.45+.45*Math.sin(t/900+s.p));
+    x.beginPath(); x.arc(s.x,s.y,s.r,0,7); x.fill();
+  }
+  if (!calm && t < party && t-lastBoom > 520){ lastBoom = t; boom(); }
+  bits = bits.filter(b => b.life > 0);
+  for (const b of bits){
+    b.x += b.vx; b.y += b.vy; b.vy += b.g; b.life -= b.f;
+    x.globalAlpha = Math.max(0, Math.min(1, b.life)); x.fillStyle = b.col;
+    if (b.heart){ x.font = b.heart+"px serif"; x.fillText("♥\uFE0E", b.x, b.y); }
+    else { x.beginPath(); x.arc(b.x,b.y,1.9,0,7); x.fill(); }
+  }
+  x.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+addEventListener("resize", size);
+addEventListener("hashchange", tick);
+size(); tick(); setInterval(tick, 200); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
